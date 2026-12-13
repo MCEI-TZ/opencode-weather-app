@@ -26,7 +26,13 @@ async function main(): Promise<void> {
   while (true) {
     console.log("");
     const answer = await ask(renderMenu(store.cities.length, store.settings.unit));
-    if (answer === null) break;
+    if (answer === null) {
+      console.log(
+        "\n  No se recibió ninguna entrada. Abre una terminal interactiva y vuelve a ejecutar el comando.",
+      );
+      prompt.close();
+      return;
+    }
 
     try {
       const action = await runAction(answer, store);
