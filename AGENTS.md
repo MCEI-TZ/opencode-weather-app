@@ -1,12 +1,12 @@
 # AGENTS.md
 
-Bun + TypeScript CLI for weather lookups via Open-Meteo. Early stage: `index.ts` is still the `bun init` placeholder, so most features are yet to be built.
+Bun + TypeScript CLI for weather lookups via Open-Meteo. Spanish UI; the menu and features follow `README.md`.
 
 ## Source of truth
 
 - `README.md` is the product spec (written in Spanish). Keep the menu text and user-facing output in Spanish and match the menu layout it shows.
 - Required flow is two API calls: Open-Meteo geocoding (`geocoding-api.open-meteo.com/v1/search`, `language=es`) to resolve lat/lon, then `api.open-meteo.com/v1/forecast` for weather.
-- No storage layer exists yet, though the README requires a persisted default city and city list. Location/format is unspecified — ask before picking one.
+- Persistence lives in `src/storage.ts`: `$XDG_CONFIG_HOME/weather-cli/config.json` (fallback `~/.config/weather-cli/config.json`) with shape `{ defaultCityId, cities, settings: { unit } }`. Writes are atomic and corrupt JSON is backed up to `config.json.bak` before regenerating.
 
 ## Commands
 
@@ -17,8 +17,8 @@ bun install              # install deps
 bun run index.ts         # run the CLI
 bun run typecheck        # = bun check, the project's type checker
 bun check index.ts       # focused check of one file + its imports
-bun test                 # no tests exist yet
-bun build --compile ./index.ts --outfile dist/weather   # standalone binary
+bun test                 # unit tests for storage, API mapping and UI formatting
+bun run build            # = bun build --compile ./index.ts --outfile dist/weather
 ```
 
 - `typecheck` runs `bun check`, not `tsc`: Bun 1.4's built-in checker on TypeScript 7 (peer dep `typescript: ^7`). Don't substitute `tsc --noEmit` or hand-install TypeScript.
@@ -28,4 +28,5 @@ bun build --compile ./index.ts --outfile dist/weather   # standalone binary
 
 - `tsconfig.json` is strict with `noUncheckedIndexedAccess` (array access is `T | undefined` — narrow before use), `verbatimModuleSyntax` (use `import type` for type-only imports), and `allowImportingTsExtensions` (`.ts` extensions in imports are expected).
 - `index.ts` is the declared entrypoint (`package.json` `module`); no `bin` field yet.
+- Modules: `src/api.ts` (Open-Meteo), `src/storage.ts` (config), `src/ui.ts` (menu and formatting), `src/prompt.ts` (buffered line reader that handles EOF), `src/types.ts`.
 - Commit messages follow Conventional Commits (e.g. `feat(build): first commit`).
