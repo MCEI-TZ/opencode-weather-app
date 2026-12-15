@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
+import { DEFAULT_THEME_ID, isValidThemeId } from "./theme.ts";
 import type { City, Store, TemperatureUnit } from "./types.ts";
 
 export interface StorageOptions {
@@ -20,7 +21,7 @@ export function createDefaultStore(): Store {
   return {
     defaultCityId: null,
     cities: [],
-    settings: { unit: "celsius" },
+    settings: { unit: "celsius", theme: DEFAULT_THEME_ID },
   };
 }
 
@@ -83,10 +84,11 @@ function normalizeStore(raw: unknown): Store | null {
       ? raw.defaultCityId
       : null;
 
+  const settings = isRecord(raw.settings) ? raw.settings : {};
   return {
     defaultCityId,
     cities,
-    settings: { unit: toUnit(isRecord(raw.settings) ? raw.settings.unit : undefined) },
+    settings: { unit: toUnit(settings.unit), theme: toTheme(settings.theme) },
   };
 }
 
@@ -107,6 +109,10 @@ function toCity(value: unknown): City | null {
 
 function toUnit(value: unknown): TemperatureUnit {
   return value === "fahrenheit" ? "fahrenheit" : "celsius";
+}
+
+function toTheme(value: unknown): string {
+  return isValidThemeId(value) ? value : DEFAULT_THEME_ID;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
