@@ -2,34 +2,25 @@ import { createStyler, getTheme, shouldUseColor, type Styler } from "../utils/co
 import { LinePrompt } from "./input.ts";
 import { clearScreen } from "./screen.ts";
 
-export interface AppContext {
-  readonly prompt: LinePrompt;
-  readonly colorEnabled: boolean;
-  readonly styler: Styler;
-  ask(question: string): Promise<string | null>;
-  clear(): void;
-  setTheme(themeId: string): void;
-}
+/** Recursos compartidos por las acciones: entrada, estilos y limpieza de pantalla. */
+export class AppContext {
+  readonly prompt = new LinePrompt();
+  readonly colorEnabled = shouldUseColor();
+  styler: Styler;
 
-export function createAppContext(themeId: string): AppContext {
-  const prompt = new LinePrompt();
-  const colorEnabled = shouldUseColor();
-  let styler = createStyler(getTheme(themeId), colorEnabled);
+  constructor(themeId: string) {
+    this.styler = createStyler(getTheme(themeId), this.colorEnabled);
+  }
 
-  return {
-    prompt,
-    colorEnabled,
-    get styler() {
-      return styler;
-    },
-    ask(question) {
-      return prompt.ask(question);
-    },
-    clear() {
-      clearScreen();
-    },
-    setTheme(id) {
-      styler = createStyler(getTheme(id), colorEnabled);
-    },
-  };
+  ask(question: string): Promise<string | null> {
+    return this.prompt.ask(question);
+  }
+
+  clear(): void {
+    clearScreen();
+  }
+
+  setTheme(themeId: string): void {
+    this.styler = createStyler(getTheme(themeId), this.colorEnabled);
+  }
 }

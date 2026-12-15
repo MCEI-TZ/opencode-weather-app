@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import type { Store } from "../types/Store.ts";
+import { isRecord } from "../utils/parse.ts";
 import { parseCities } from "./citiesStorage.ts";
 import { createDefaultSettings, parseSettings } from "./settingsStorage.ts";
 
@@ -30,27 +31,15 @@ export function loadStore(options: StorageOptions = {}): Store {
   const path = options.path ?? getConfigPath();
 
   if (!existsSync(path)) {
-    const store = createDefaultStore();
-    saveStore(store, { path });
-    return store;
+    return createAndSaveDefaultStore(path);
   }
 
   let raw: unknown;
   try {
     raw = JSON.parse(readFileSync(path, "utf8"));
   } catch {
-    const backupPath = `${path}.bak`;
-    try {
-      renameSync(path, backupPath);
-      options.onWarning?.(
-        `El archivo de configuración estaba dañado. Se guardó una copia en ${backupPath} y se creó uno nuevo.`,
-      );
-    } catch {
-      options.onWarning?.("El archivo de configuración estaba dañado y no se pudo respaldar.");
-    }
-    const store = createDefaultStore();
-    saveStore(store, { path });
-    return store;
+    backupCorruptConfig(path, options);
+    return createAndSaveDefaultStore(path);
   }
 
   const store = normalizeStore(raw);
@@ -62,6 +51,24 @@ export function loadStore(options: StorageOptions = {}): Store {
   }
 
   return store;
+}
+
+function createAndSaveDefaultStore(path: string): Store {
+  const store = createDefaultStore();
+  saveStore(store, { path });
+  return store;
+}
+
+function backupCorruptConfig(path: string, options: StorageOptions): void {
+  const backupPath = `${path}.bak`;
+  try {
+    renameSync(path, backupPath);
+    options.onWarning?.(
+      `El archivo de configuración estaba dañado. Se guardó una copia en ${backupPath} y se creó uno nuevo.`,
+    );
+  } catch {
+    options.onWarning?.("El archivo de configuración estaba dañado y no se pudo respaldar.");
+  }
 }
 
 export function saveStore(store: Store, options: StorageOptions = {}): void {
@@ -84,8 +91,4 @@ function normalizeStore(raw: unknown): Store | null {
     cities,
     settings: parseSettings(raw.settings),
   };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

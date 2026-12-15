@@ -15,10 +15,17 @@ export function formatWeather(
   styler: Styler = PLAIN_STYLER,
 ): string {
   const symbol = unitSymbol(weather.unit);
+  const temperatureLine =
+    `${styler.muted("   Temperatura:")} ${formatNumber(weather.temperature)} ${symbol}` +
+    `  (sensación: ${formatNumber(weather.apparentTemperature)} ${symbol})`;
+  const detailsLine =
+    `${styler.muted("   Viento:")} ${formatNumber(weather.windSpeed)} km/h` +
+    `   ${styler.muted("Humedad:")} ${formatNumber(weather.relativeHumidity)}%`;
+
   return [
     styler.accent(`📍 ${formatCityLocation(city)}`),
-    `${styler.muted("   Temperatura:")} ${formatNumber(weather.temperature)} ${symbol}  (sensación: ${formatNumber(weather.apparentTemperature)} ${symbol})`,
-    `${styler.muted("   Viento:")} ${formatNumber(weather.windSpeed)} km/h   ${styler.muted("Humedad:")} ${formatNumber(weather.relativeHumidity)}%`,
+    temperatureLine,
+    detailsLine,
   ].join("\n");
 }
 
@@ -36,13 +43,18 @@ export function formatDailyForecast(
   ];
 
   for (const day of days) {
-    const max = `${formatNumber(day.temperatureMax)}${symbol}`.padStart(6);
-    const min = `${formatNumber(day.temperatureMin)}${symbol}`.padStart(6);
-    const rain = `${formatNumber(day.precipitationProbability)}%`.padStart(6);
-    lines.push(
-      `   ${formatDayLabel(day.date).padEnd(14)} ${max} ${min} ${rain}  ${weatherCodeDescription(day.weatherCode)}`,
-    );
+    lines.push(formatForecastRow(day, symbol));
   }
 
   return lines.join("\n");
+}
+
+function formatForecastRow(day: DailyForecastDay, symbol: string): string {
+  const dayLabel = formatDayLabel(day.date).padEnd(14);
+  const max = `${formatNumber(day.temperatureMax)}${symbol}`.padStart(6);
+  const min = `${formatNumber(day.temperatureMin)}${symbol}`.padStart(6);
+  const rain = `${formatNumber(day.precipitationProbability)}%`.padStart(6);
+  const condition = weatherCodeDescription(day.weatherCode);
+
+  return `   ${dayLabel} ${max} ${min} ${rain}  ${condition}`;
 }

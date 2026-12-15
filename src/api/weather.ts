@@ -1,17 +1,23 @@
 import type { City } from "../types/City.ts";
 import type { CurrentWeather, DailyForecastDay, TemperatureUnit } from "../types/Weather.ts";
 import { CURRENT_FIELDS, DAILY_FIELDS, FORECAST_URL } from "../utils/constants.ts";
-import { fetchJson, isRecord, readNumber, readNumberArray, WeatherError } from "./http.ts";
+import { isRecord, readNumber, readNumberArray } from "../utils/parse.ts";
+import { fetchJson, WeatherError } from "./http.ts";
+
+function createForecastUrl(city: City, unit: TemperatureUnit): URL {
+  const url = new URL(FORECAST_URL);
+  url.searchParams.set("latitude", String(city.latitude));
+  url.searchParams.set("longitude", String(city.longitude));
+  url.searchParams.set("temperature_unit", unit);
+  return url;
+}
 
 export async function fetchCurrentWeather(
   city: City,
   unit: TemperatureUnit,
 ): Promise<CurrentWeather> {
-  const url = new URL(FORECAST_URL);
-  url.searchParams.set("latitude", String(city.latitude));
-  url.searchParams.set("longitude", String(city.longitude));
+  const url = createForecastUrl(city, unit);
   url.searchParams.set("current", CURRENT_FIELDS);
-  url.searchParams.set("temperature_unit", unit);
 
   const data = await fetchJson(url, "consultar el clima");
   if (!isRecord(data) || !isRecord(data.current)) {
@@ -37,13 +43,10 @@ export async function fetchDailyForecast(
   city: City,
   unit: TemperatureUnit,
 ): Promise<DailyForecastDay[]> {
-  const url = new URL(FORECAST_URL);
-  url.searchParams.set("latitude", String(city.latitude));
-  url.searchParams.set("longitude", String(city.longitude));
+  const url = createForecastUrl(city, unit);
   url.searchParams.set("daily", DAILY_FIELDS);
   url.searchParams.set("forecast_days", "7");
   url.searchParams.set("timezone", "auto");
-  url.searchParams.set("temperature_unit", unit);
 
   const data = await fetchJson(url, "consultar el pronóstico");
   if (!isRecord(data) || !isRecord(data.daily)) {
@@ -58,13 +61,15 @@ export async function fetchDailyForecast(
   const weatherCodes = readNumberArray(daily.weather_code);
 
   const days: DailyForecastDay[] = [];
-  const length = Math.min(dates.length, maxTemps.length, minTemps.length);
-  for (let index = 0; index < length; index += 1) {
+  for (let index = 0; index < dates.length; index += 1) {
     const date = dates[index];
     const temperatureMax = maxTemps[index];
     const temperatureMin = minTemps[index];
-    if (typeof date !== "string" || date.length === 0) continue;
-    if (temperatureMax === undefined || temperatureMin === undefined) continue;
+
+    const hasValidDate = typeof date === "string" && date.length > 0;
+    const hasValidTemperatures =
+      typeof temperatureMax === "number" && typeof temperatureMin === "number";
+    if (!hasValidDate || !hasValidTemperatures) continue;
 
     days.push({
       date,

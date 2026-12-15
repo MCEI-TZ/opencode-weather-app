@@ -6,12 +6,18 @@
   "scripts": {
     "start": "bun run index.ts",
     "typecheck": "bun check",
+    "lint": "eslint .",
     "test": "bun test",
     "build": "bun build --compile index.ts --outfile dist/weather && bun run scripts/generate-launcher.ts",
     "dev": "bun run index.ts --watch"
   },
   "devDependencies": {
-    "@types/bun": "latest"
+    "@babel/core": "^8.1.8",
+    "@babel/eslint-parser": "^8.1.8",
+    "@babel/preset-typescript": "^8.1.8",
+    "@eslint/js": "^10.0.1",
+    "@types/bun": "latest",
+    "eslint": "^10.17.0"
   },
   "peerDependencies": {
     "typescript": "^7"

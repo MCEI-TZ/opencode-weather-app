@@ -31,16 +31,3 @@ export async function fetchJson(url: URL, action: string): Promise<unknown> {
     throw new WeatherError("El servicio del clima devolvió una respuesta que no se pudo interpretar.");
   }
 }
-
-export function readNumber(value: unknown): number | null {
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
-}
-
-export function readNumberArray(value: unknown): number[] {
-  if (!Array.isArray(value)) return [];
-  return value.map((item) => readNumber(item) ?? Number.NaN);
-}
-
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}

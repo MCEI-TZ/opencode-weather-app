@@ -20,25 +20,12 @@ export async function showSettings(store: Store, context: AppContext): Promise<v
     if (answer === null || answer === "3") return;
 
     if (answer === "1") {
-      const unit = await pickUnit(store.settings.unit, context);
-      if (unit !== null) {
-        store.settings.unit = unit;
-        saveStore(store);
-        notice = context.styler.success(`\n  ✅ Unidad establecida en ${unitSymbol(unit)}.`);
-      }
+      notice = await changeUnit(store, context);
       continue;
     }
 
     if (answer === "2") {
-      const themeId = await pickTheme(store.settings.theme, context);
-      if (themeId !== null) {
-        store.settings.theme = themeId;
-        saveStore(store);
-        context.setTheme(themeId);
-        notice = context.styler.success(
-          `\n  ✅ Tema establecido en ${getTheme(themeId).name}.`,
-        );
-      }
+      notice = await changeTheme(store, context);
       continue;
     }
 
@@ -48,6 +35,25 @@ export async function showSettings(store: Store, context: AppContext): Promise<v
     );
     if (pressed === null) return;
   }
+}
+
+async function changeUnit(store: Store, context: AppContext): Promise<string | null> {
+  const unit = await pickUnit(store.settings.unit, context);
+  if (unit === null) return null;
+
+  store.settings.unit = unit;
+  saveStore(store);
+  return context.styler.success(`\n  ✅ Unidad establecida en ${unitSymbol(unit)}.`);
+}
+
+async function changeTheme(store: Store, context: AppContext): Promise<string | null> {
+  const themeId = await pickTheme(store.settings.theme, context);
+  if (themeId === null) return null;
+
+  store.settings.theme = themeId;
+  saveStore(store);
+  context.setTheme(themeId);
+  return context.styler.success(`\n  ✅ Tema establecido en ${getTheme(themeId).name}.`);
 }
 
 async function pickUnit(
@@ -78,7 +84,9 @@ async function pickTheme(currentThemeId: string, context: AppContext): Promise<s
     options: THEMES.map((theme) => ({ label: theme.name, value: theme.id })),
     initialIndex,
     styler: context.styler,
-    stylerForIndex: (index) =>
-      createStyler(THEMES[index] ?? getTheme(DEFAULT_THEME_ID), context.colorEnabled),
+    stylerForIndex: (index) => {
+      const theme = THEMES[index] ?? getTheme(DEFAULT_THEME_ID);
+      return createStyler(theme, context.colorEnabled);
+    },
   });
 }

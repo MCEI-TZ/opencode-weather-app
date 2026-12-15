@@ -1,6 +1,7 @@
 import type { CitySearchResult } from "../types/City.ts";
 import { GEOCODING_URL, MAX_RESULTS } from "../utils/constants.ts";
-import { fetchJson, isRecord, WeatherError } from "./http.ts";
+import { isRecord } from "../utils/parse.ts";
+import { fetchJson, WeatherError } from "./http.ts";
 
 export async function searchCities(name: string): Promise<CitySearchResult[]> {
   const query = name.trim();

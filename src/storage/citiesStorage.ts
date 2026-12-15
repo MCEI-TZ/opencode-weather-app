@@ -1,4 +1,5 @@
 import type { City } from "../types/City.ts";
+import { isRecord } from "../utils/parse.ts";
 
 export interface StoredCities {
   cities: City[];
@@ -34,8 +35,4 @@ function toCity(value: unknown): City | null {
   if (typeof country === "string" && country.length > 0) city.country = country;
   if (typeof admin1 === "string" && admin1.length > 0) city.admin1 = admin1;
   return city;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

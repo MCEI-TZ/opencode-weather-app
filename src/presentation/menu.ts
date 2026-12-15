@@ -1,5 +1,6 @@
 import type { MenuOption } from "../types/MenuOption.ts";
 import type { Settings } from "../types/Settings.ts";
+import type { TemperatureUnit } from "../types/Weather.ts";
 import { PLAIN_STYLER, getTheme, type Styler } from "../utils/colors.ts";
 import { BORDER } from "../utils/constants.ts";
 import { unitSymbol } from "../utils/format.ts";
@@ -22,7 +23,7 @@ export interface SelectArgs<T> {
 /** Devuelve el menú completo, terminando en el prompt de selección sin salto de línea. */
 export function renderMenu(
   cityCount: number,
-  unit: Settings["unit"],
+  unit: TemperatureUnit,
   styler: Styler = PLAIN_STYLER,
 ): string {
   return renderBox(
@@ -66,10 +67,12 @@ function renderBox(title: string, optionLines: string[], styler: Styler): string
 
 export function moveSelection(index: number, delta: number, length: number): number {
   if (length <= 0) return 0;
-  return (((index + delta) % length) + length) % length;
+  const next = (index + delta) % length;
+  return next < 0 ? next + length : next;
 }
 
 export function parseKeySequence(input: string): SelectKey | null {
+  // Flechas: secuencias ANSI en terminal (↑ \x1b[A, ↓ \x1b[B) o teclas vim (k/j).
   if (input.includes("\x1b[A") || input.includes("\x1bOA") || input === "k") {
     return "up";
   }
@@ -156,11 +159,14 @@ function selectRaw<T>(args: SelectArgs<T>, initialIndex: number): Promise<T | nu
   const { input, output } = prompt;
   const labels = args.options.map((option) => option.label);
 
+  prompt.pause();
+  const bufferedAtStart = prompt.bufferedCount;
+
   return new Promise<T | null>((resolve) => {
     let selected = initialIndex;
-    let settled = false;
+    let finished = false;
 
-    function render(): void {
+    function draw(): void {
       clearScreen(output);
       const styler = args.stylerForIndex?.(selected) ?? args.styler;
       const text = renderRadioList(args.title, labels, selected, styler);
@@ -168,29 +174,31 @@ function selectRaw<T>(args: SelectArgs<T>, initialIndex: number): Promise<T | nu
     }
 
     function finish(value: T | null): void {
-      if (settled) return;
-      settled = true;
-      input.removeListener("data", onData);
-      if (typeof input.setRawMode === "function") input.setRawMode(false);
-      output.write("\x1b[?25h");
+      if (finished) return;
+      finished = true;
+
+      input.removeListener("data", onKeyPress);
+      setRawMode(input, false);
+      output.write("\x1b[?25h"); // Muestra el cursor.
       prompt.resume();
-      // readline también vio las teclas del modo raw (p. ej. el Enter que
-      // confirma) y las bufferiza como líneas: se descartan para que no se
-      // cuelen como respuestas a la siguiente pregunta.
+
+      // readline también vio las teclas del modo raw (por ejemplo, el Enter
+      // que confirma) y las guarda como líneas: se descartan para que no se
+      // usen como respuestas de la siguiente pregunta.
       setImmediate(() => {
         prompt.discardBufferedLinesAfter(bufferedAtStart);
         resolve(value);
       });
     }
 
-    function onData(chunk: Buffer | string): void {
+    function onKeyPress(chunk: Buffer | string): void {
       const key = parseKeySequence(chunk.toString());
       if (key === "up") {
         selected = moveSelection(selected, -1, labels.length);
-        render();
+        draw();
       } else if (key === "down") {
         selected = moveSelection(selected, 1, labels.length);
-        render();
+        draw();
       } else if (key === "enter") {
         finish(args.options[selected]?.value ?? null);
       } else if (key === "escape" || key === "cancel") {
@@ -198,12 +206,16 @@ function selectRaw<T>(args: SelectArgs<T>, initialIndex: number): Promise<T | nu
       }
     }
 
-    prompt.pause();
-    const bufferedAtStart = prompt.bufferedCount;
-    if (typeof input.setRawMode === "function") input.setRawMode(true);
-    output.write("\x1b[?25l");
-    input.on("data", onData);
+    setRawMode(input, true);
+    output.write("\x1b[?25l"); // Oculta el cursor.
+    input.on("data", onKeyPress);
     input.resume();
-    render();
+    draw();
   });
+}
+
+function setRawMode(input: NodeJS.ReadStream, enabled: boolean): void {
+  if (typeof input.setRawMode === "function") {
+    input.setRawMode(enabled);
+  }
 }

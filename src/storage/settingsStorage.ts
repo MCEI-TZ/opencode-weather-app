@@ -1,6 +1,7 @@
 import type { Settings } from "../types/Settings.ts";
 import type { TemperatureUnit } from "../types/Weather.ts";
 import { DEFAULT_THEME_ID, isValidThemeId } from "../utils/colors.ts";
+import { isRecord } from "../utils/parse.ts";
 
 export function createDefaultSettings(): Settings {
   return { unit: "celsius", theme: DEFAULT_THEME_ID };
@@ -18,8 +19,4 @@ function toUnit(value: unknown): TemperatureUnit {
 
 function toTheme(value: unknown): string {
   return isValidThemeId(value) ? value : DEFAULT_THEME_ID;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

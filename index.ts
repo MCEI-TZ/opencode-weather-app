@@ -4,7 +4,7 @@ import { showAllWeather, showDefaultWeather } from "./src/actions/getWeather.ts"
 import { removeCity } from "./src/actions/removeCity.ts";
 import { setDefaultCity } from "./src/actions/setDefaultCity.ts";
 import { showSettings } from "./src/actions/settings.ts";
-import { createAppContext, type AppContext } from "./src/presentation/context.ts";
+import { AppContext } from "./src/presentation/context.ts";
 import { renderMenu } from "./src/presentation/menu.ts";
 import { loadStore } from "./src/storage/store.ts";
 import type { Store } from "./src/types/Store.ts";
@@ -17,7 +17,7 @@ async function main(): Promise<void> {
   const store = loadStore({
     onWarning: (message) => warnings.push(message),
   });
-  const context = createAppContext(store.settings.theme);
+  const context = new AppContext(store.settings.theme);
 
   context.prompt.onInterrupt(() => {
     console.log("\n\n  ¡Hasta luego!");

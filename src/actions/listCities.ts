@@ -14,19 +14,12 @@ export function renderCityList(store: Store, styler: Styler): string[] {
 
 /** Lista todas las ciudades guardadas. */
 export function listCities(store: Store, context: AppContext): void {
-  const { styler } = context;
   if (store.cities.length === 0) {
-    console.log(
-      styler.warning("\n  No tienes ciudades guardadas. Usa la opción 3 para agregar una."),
-    );
+    warnNoCities(context);
     return;
   }
 
-  context.clear();
-  console.log("");
-  for (const line of renderCityList(store, styler)) {
-    console.log(line);
-  }
+  printCityList(store, context);
 }
 
 /** Muestra las ciudades numeradas y deja elegir una; `undefined` si cancela. */
@@ -35,24 +28,30 @@ export async function chooseCity(
   question: string,
   context: AppContext,
 ): Promise<City | undefined> {
-  const { styler } = context;
   if (store.cities.length === 0) {
-    console.log(
-      styler.warning("\n  No tienes ciudades guardadas. Usa la opción 3 para agregar una."),
-    );
+    warnNoCities(context);
     return undefined;
   }
 
-  context.clear();
-  console.log("");
-  for (const line of renderCityList(store, styler)) {
-    console.log(line);
-  }
+  printCityList(store, context);
 
   const answer = await context.ask(`\n  ${question} (Enter para cancelar): `);
   if (!answer) return undefined;
 
   const city = store.cities[Number.parseInt(answer, 10) - 1];
-  if (!city) console.log(styler.warning("\n  Opción inválida."));
+  if (!city) console.log(context.styler.warning("\n  Opción inválida."));
   return city;
+}
+
+function printCityList(store: Store, context: AppContext): void {
+  context.clear();
+  console.log("");
+  for (const line of renderCityList(store, context.styler)) {
+    console.log(line);
+  }
+}
+
+function warnNoCities(context: AppContext): void {
+  const message = "\n  No tienes ciudades guardadas. Usa la opción 3 para agregar una.";
+  console.log(context.styler.warning(message));
 }
