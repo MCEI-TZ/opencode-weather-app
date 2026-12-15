@@ -11,6 +11,8 @@ export interface City {
 
 export interface Settings {
   unit: TemperatureUnit;
+  /** Id del tema del menú, ver `src/theme.ts`. */
+  theme: string;
 }
 
 export interface Store {
@@ -25,6 +27,15 @@ export interface CurrentWeather {
   windSpeed: number;
   relativeHumidity: number;
   unit: TemperatureUnit;
+}
+
+export interface DailyForecastDay {
+  /** Fecha ISO `YYYY-MM-DD` en la zona horaria de la ciudad. */
+  date: string;
+  temperatureMax: number;
+  temperatureMin: number;
+  precipitationProbability: number;
+  weatherCode: number;
 }
 
 /** Resultado de la API de geocoding, antes de que el usuario lo elija. */
