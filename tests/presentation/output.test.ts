@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import type { City } from "../types/City.ts";
-import type { CurrentWeather, DailyForecastDay } from "../types/Weather.ts";
-import { formatDailyForecast, formatWeather } from "./output.ts";
+import { formatDailyForecast, formatWeather } from "../../src/presentation/output.ts";
+import type { City } from "../../src/types/City.ts";
+import type { CurrentWeather, DailyForecastDay } from "../../src/types/Weather.ts";
 
 const ottawa: City = {
   id: "city-ottawa",

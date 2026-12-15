@@ -18,8 +18,9 @@ bun run index.ts         # run the CLI
 bun run typecheck        # = bun check, the project's type checker
 bun check index.ts       # focused check of one file + its imports
 bun run lint             # = eslint ., normative review with ESLint
-bun test                 # unit tests for storage, API mapping and UI formatting
-bun run build            # = bun build --compile ./index.ts --outfile dist/weather
+bun test tests           # automated tests (all test files live in tests/)
+bun run test:coverage    # run tests with Bun coverage report
+bun run build            # runs tests first, then compiles dist/weather (build stops if tests fail)
 ```
 
 - `typecheck` runs `bun check`, not `tsc`: Bun 1.4's built-in checker on TypeScript 7 (peer dep `typescript: ^7`). Don't substitute `tsc --noEmit` or hand-install TypeScript.
@@ -35,6 +36,7 @@ bun run build            # = bun build --compile ./index.ts --outfile dist/weath
 ## Conventions
 
 - `tsconfig.json` is strict with `noUncheckedIndexedAccess` (array access is `T | undefined` — narrow before use), `verbatimModuleSyntax` (use `import type` for type-only imports), and `allowImportingTsExtensions` (`.ts` extensions in imports are expected).
+- All tests live in `tests/` and mirror the project structure: `tests/actions/`, `tests/api/`, `tests/presentation/`, `tests/storage/`, `tests/utils/` and `tests/scripts/` (shared helpers in `tests/helpers/`). Keep each `*.test.ts` next to its mirrored source module name (for example `src/actions/addCity.ts` ↔ `tests/actions/addCity.test.ts`).
 - `index.ts` is the declared entrypoint (`package.json` `module`); no `bin` field yet.
 - Modules follow `references/architecture.md`: `src/actions/` (user actions: weather, forecast, add/remove city, default city, city list, settings), `src/presentation/` (menu rendering and arrow-key selector, weather/forecast output, buffered line reader, screen clearing, app context), `src/storage/` (JSON store plus city and settings normalization), `src/types/` (global types), `src/api/` (Open-Meteo geocoding, weather and HTTP helpers), `src/utils/` (themes/colors, formatting, constants, errors, parsing helpers, WMO codes in Spanish). `bun run build` also generates `dist/weather-cli.desktop` via `scripts/generate-launcher.ts`.
 - Commit messages follow Conventional Commits (e.g. `feat(build): first commit`).

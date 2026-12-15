@@ -7,8 +7,9 @@
     "start": "bun run index.ts",
     "typecheck": "bun check",
     "lint": "eslint .",
-    "test": "bun test",
-    "build": "bun build --compile index.ts --outfile dist/weather && bun run scripts/generate-launcher.ts",
+    "test": "bun test tests",
+    "test:coverage": "bun test tests --coverage",
+    "build": "bun run test && bun build --compile index.ts --outfile dist/weather && bun run scripts/generate-launcher.ts",
     "dev": "bun run index.ts --watch"
   },
   "devDependencies": {

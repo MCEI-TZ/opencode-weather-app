@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import type { City } from "../types/City.ts";
-import { formatCityLocation, unitSymbol } from "./format.ts";
+import type { City } from "../../src/types/City.ts";
+import { formatCityLocation, unitSymbol } from "../../src/utils/format.ts";
 
 const ottawa: City = {
   id: "city-ottawa",
