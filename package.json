@@ -7,7 +7,8 @@
     "start": "bun run index.ts",
     "typecheck": "bun check",
     "test": "bun test",
-    "build": "bun build --compile ./index.ts --outfile dist/weather"
+    "build": "bun build --compile index.ts --outfile dist/weather && bun run scripts/generate-launcher.ts",
+    "dev": "bun run index.ts --watch"
   },
   "devDependencies": {
     "@types/bun": "latest"
