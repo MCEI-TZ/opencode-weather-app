@@ -11,15 +11,17 @@ export interface PromptOptions {
  */
 export class LinePrompt {
   private readonly rl: Interface;
-  private readonly output: NodeJS.WritableStream;
+  readonly input: NodeJS.ReadStream;
+  readonly output: NodeJS.WritableStream;
   private readonly buffer: string[] = [];
   private waiter: ((line: string | null) => void) | null = null;
   private ended = false;
 
   constructor(options: PromptOptions = {}) {
+    this.input = (options.input ?? process.stdin) as NodeJS.ReadStream;
     this.output = options.output ?? process.stdout;
     this.rl = createInterface({
-      input: options.input ?? process.stdin,
+      input: this.input,
       output: this.output,
     });
 
@@ -52,6 +54,33 @@ export class LinePrompt {
     return new Promise((resolve) => {
       this.waiter = (line) => resolve(line === null ? null : line.trim());
     });
+  }
+
+  /** True solo cuando entrada y salida son una terminal interactiva. */
+  get isInteractive(): boolean {
+    return (
+      this.input.isTTY === true && (this.output as { isTTY?: boolean }).isTTY === true
+    );
+  }
+
+  /** Pausa el lector de líneas (lo usa el selector en modo raw). */
+  pause(): void {
+    this.rl.pause();
+  }
+
+  /** Reanuda el lector de líneas tras una pausa del selector. */
+  resume(): void {
+    this.rl.resume();
+  }
+
+  /** Líneas completas que ya llegaron pero nadie ha pedido todavía. */
+  get bufferedCount(): number {
+    return this.buffer.length;
+  }
+
+  /** Descarta las líneas bufferizadas después del índice indicado. */
+  discardBufferedLinesAfter(count: number): void {
+    if (this.buffer.length > count) this.buffer.length = count;
   }
 
   onInterrupt(handler: () => void): void {
