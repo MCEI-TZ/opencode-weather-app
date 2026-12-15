@@ -1,23 +1,67 @@
-import type { LinePrompt } from "./prompt.ts";
+import type { MenuOption } from "../types/MenuOption.ts";
+import type { Settings } from "../types/Settings.ts";
+import { PLAIN_STYLER, getTheme, type Styler } from "../utils/colors.ts";
+import { BORDER } from "../utils/constants.ts";
+import { unitSymbol } from "../utils/format.ts";
+import type { LinePrompt } from "./input.ts";
 import { clearScreen } from "./screen.ts";
-import type { Styler } from "./style.ts";
 
 export type SelectKey = "up" | "down" | "enter" | "escape" | "cancel";
-
-export interface SelectOption<T> {
-  label: string;
-  value: T;
-}
 
 export interface SelectArgs<T> {
   prompt: LinePrompt;
   title: string;
-  options: SelectOption<T>[];
+  options: MenuOption<T>[];
   initialIndex?: number;
   /** Estilo base (el tema actual). */
   styler: Styler;
   /** Estilo a usar según el índice resaltado, para vista previa en vivo. */
   stylerForIndex?: (index: number) => Styler;
+}
+
+/** Devuelve el menú completo, terminando en el prompt de selección sin salto de línea. */
+export function renderMenu(
+  cityCount: number,
+  unit: Settings["unit"],
+  styler: Styler = PLAIN_STYLER,
+): string {
+  return renderBox(
+    "         WEATHER CLI",
+    [
+      "  1. Clima de ciudad default",
+      `  2. Clima de todas las ciudades (${cityCount})`,
+      "  3. Buscar y agregar ciudad",
+      "  4. Eliminar ciudad",
+      "  5. Establecer ciudad default",
+      "  6. Pronóstico de 7 días",
+      `  8. Ajustes (${unitSymbol(unit)})`,
+      "  9. Salir",
+    ],
+    styler,
+  );
+}
+
+export function renderSettingsMenu(settings: Settings, styler: Styler = PLAIN_STYLER): string {
+  return renderBox(
+    "         AJUSTES",
+    [
+      `  1. Unidad de temperatura (${unitSymbol(settings.unit)})`,
+      `  2. Tema del menú (${getTheme(settings.theme).name})`,
+      "  3. Volver",
+    ],
+    styler,
+  );
+}
+
+function renderBox(title: string, optionLines: string[], styler: Styler): string {
+  return [
+    styler.border(BORDER),
+    styler.title(title),
+    styler.border(BORDER),
+    ...optionLines.map((line) => styler.text(line)),
+    styler.border(BORDER),
+    styler.text("  Selecciona una opción: "),
+  ].join("\n");
 }
 
 export function moveSelection(index: number, delta: number, length: number): number {
@@ -26,18 +70,10 @@ export function moveSelection(index: number, delta: number, length: number): num
 }
 
 export function parseKeySequence(input: string): SelectKey | null {
-  if (
-    input.includes("\x1b[A") ||
-    input.includes("\x1bOA") ||
-    input === "k"
-  ) {
+  if (input.includes("\x1b[A") || input.includes("\x1bOA") || input === "k") {
     return "up";
   }
-  if (
-    input.includes("\x1b[B") ||
-    input.includes("\x1bOB") ||
-    input === "j"
-  ) {
+  if (input.includes("\x1b[B") || input.includes("\x1bOB") || input === "j") {
     return "down";
   }
   if (input === "\r" || input === "\n") return "enter";
@@ -99,9 +135,7 @@ async function selectNumbered<T>(args: SelectArgs<T>, initialIndex: number): Pro
 
   while (true) {
     const styler = args.stylerForIndex?.(initialIndex) ?? args.styler;
-    prompt.output.write(
-      `${renderNumberedList(args.title, labels, initialIndex, styler)}\n`,
-    );
+    prompt.output.write(`${renderNumberedList(args.title, labels, initialIndex, styler)}\n`);
 
     const answer = await prompt.ask(
       `\n  Elige una opción (1-${args.options.length}, Enter confirma la marcada, 0 cancela): `,

@@ -1,17 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { clearScreen } from "./screen.ts";
-import { createStyler, hexToRgb, shouldUseColor } from "./style.ts";
-import { getTheme, isValidThemeId, THEMES } from "./theme.ts";
-import { weatherCodeDescription } from "./weatherCode.ts";
-
-class FakeOutput {
-  isTTY = true;
-  written = "";
-  write(chunk: string): boolean {
-    this.written += chunk;
-    return true;
-  }
-}
+import {
+  createStyler,
+  getTheme,
+  hexToRgb,
+  isValidThemeId,
+  shouldUseColor,
+  THEMES,
+} from "./colors.ts";
 
 describe("theme", () => {
   test("registra 10 temas con ids únicos", () => {
@@ -68,27 +63,5 @@ describe("styler", () => {
 
   test("sin TTY no usa color", () => {
     expect(shouldUseColor({ isTTY: false })).toBe(false);
-  });
-});
-
-describe("screen", () => {
-  test("limpia la pantalla solo en una terminal", () => {
-    const tty = new FakeOutput();
-    clearScreen(tty as unknown as NodeJS.WritableStream);
-    expect(tty.written).toBe("\x1b[2J\x1b[H");
-
-    const pipe = new FakeOutput();
-    pipe.isTTY = false;
-    clearScreen(pipe as unknown as NodeJS.WritableStream);
-    expect(pipe.written).toBe("");
-  });
-});
-
-describe("weather codes", () => {
-  test("traduce códigos WMO conocidos y desconoce el resto", () => {
-    expect(weatherCodeDescription(0)).toBe("Despejado");
-    expect(weatherCodeDescription(61)).toBe("Lluvia ligera");
-    expect(weatherCodeDescription(95)).toBe("Tormenta eléctrica");
-    expect(weatherCodeDescription(9999)).toBe("Condición desconocida");
   });
 });
