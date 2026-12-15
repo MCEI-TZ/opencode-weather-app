@@ -1,6 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import type { City, CurrentWeather } from "./types.ts";
-import { formatCityLocation, formatWeather, renderMenu, unitSymbol } from "./ui.ts";
+import type { City, CurrentWeather, DailyForecastDay } from "./types.ts";
+import {
+  formatCityLocation,
+  formatDailyForecast,
+  formatWeather,
+  renderMenu,
+  renderSettingsMenu,
+  unitSymbol,
+} from "./ui.ts";
 
 const ottawa: City = {
   id: "city-ottawa",
@@ -55,7 +62,46 @@ describe("ui", () => {
     const menu = renderMenu(3, "fahrenheit");
 
     expect(menu).toContain("2. Clima de todas las ciudades (3)");
+    expect(menu).toContain("6. Pronóstico de 7 días");
     expect(menu).toContain("8. Ajustes (°F)");
     expect(menu.endsWith("  Selecciona una opción: ")).toBe(true);
+  });
+
+  test("el menú de ajustes refleja la unidad y el tema", () => {
+    const menu = renderSettingsMenu({ unit: "celsius", theme: "dracula" });
+
+    expect(menu).toContain("AJUSTES");
+    expect(menu).toContain("1. Unidad de temperatura (°C)");
+    expect(menu).toContain("2. Tema del menú (Dracula)");
+    expect(menu).toContain("3. Volver");
+  });
+
+  test("el pronóstico diario incluye temperaturas, lluvia y condición", () => {
+    const days: DailyForecastDay[] = [
+      {
+        date: "2026-12-15",
+        temperatureMax: 18,
+        temperatureMin: 7,
+        precipitationProbability: 20,
+        weatherCode: 0,
+      },
+      {
+        date: "2026-12-16",
+        temperatureMax: 16.5,
+        temperatureMin: 6,
+        precipitationProbability: 80,
+        weatherCode: 61,
+      },
+    ];
+
+    const output = formatDailyForecast(ottawa, days, "celsius");
+
+    expect(output).toContain("Ottawa, Ontario, Canadá");
+    expect(output).toContain("15 dic");
+    expect(output).toContain("18°C");
+    expect(output).toContain("7°C");
+    expect(output).toContain("20%");
+    expect(output).toContain("Despejado");
+    expect(output).toContain("Lluvia ligera");
   });
 });
