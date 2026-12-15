@@ -28,5 +28,5 @@ bun run build            # = bun build --compile ./index.ts --outfile dist/weath
 
 - `tsconfig.json` is strict with `noUncheckedIndexedAccess` (array access is `T | undefined` — narrow before use), `verbatimModuleSyntax` (use `import type` for type-only imports), and `allowImportingTsExtensions` (`.ts` extensions in imports are expected).
 - `index.ts` is the declared entrypoint (`package.json` `module`); no `bin` field yet.
-- Modules: `src/api.ts` (Open-Meteo), `src/storage.ts` (config), `src/ui.ts` (menu and formatting), `src/prompt.ts` (buffered line reader that handles EOF), `src/types.ts`.
+- Modules: `src/api.ts` (Open-Meteo), `src/storage.ts` (config), `src/ui.ts` (menu, weather and 7-day forecast formatting), `src/prompt.ts` (buffered line reader that handles EOF), `src/select.ts` (arrow-key radio selector with numbered fallback), `src/theme.ts`/`src/style.ts`/`src/screen.ts` (10 themes, ANSI styling, screen clearing), `src/weatherCode.ts` (WMO codes in Spanish), `src/types.ts`. `bun run build` also generates `dist/weather-cli.desktop` via `scripts/generate-launcher.ts`.
 - Commit messages follow Conventional Commits (e.g. `feat(build): first commit`).
