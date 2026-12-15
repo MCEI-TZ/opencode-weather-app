@@ -1,15 +1,16 @@
 import { describe, expect, test } from "bun:test";
 import { PassThrough } from "node:stream";
-import { LinePrompt } from "./prompt.ts";
+import { createStyler, getTheme } from "../utils/colors.ts";
+import { LinePrompt } from "./input.ts";
 import {
   moveSelection,
   parseKeySequence,
+  renderMenu,
   renderNumberedList,
   renderRadioList,
+  renderSettingsMenu,
   selectOption,
-} from "./select.ts";
-import { createStyler } from "./style.ts";
-import { getTheme } from "./theme.ts";
+} from "./menu.ts";
 
 const plain = createStyler(getTheme("monokai"), false);
 
@@ -100,6 +101,26 @@ describe("selectOption sin TTY", () => {
     } finally {
       prompt.close();
     }
+  });
+});
+
+describe("menús", () => {
+  test("el menú refleja el número de ciudades y la unidad", () => {
+    const menu = renderMenu(3, "fahrenheit");
+
+    expect(menu).toContain("2. Clima de todas las ciudades (3)");
+    expect(menu).toContain("6. Pronóstico de 7 días");
+    expect(menu).toContain("8. Ajustes (°F)");
+    expect(menu.endsWith("  Selecciona una opción: ")).toBe(true);
+  });
+
+  test("el menú de ajustes refleja la unidad y el tema", () => {
+    const menu = renderSettingsMenu({ unit: "celsius", theme: "dracula" });
+
+    expect(menu).toContain("AJUSTES");
+    expect(menu).toContain("1. Unidad de temperatura (°C)");
+    expect(menu).toContain("2. Tema del menú (Dracula)");
+    expect(menu).toContain("3. Volver");
   });
 });
 

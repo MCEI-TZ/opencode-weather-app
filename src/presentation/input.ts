@@ -26,21 +26,24 @@ export class LinePrompt {
     });
 
     this.rl.on("line", (line) => {
-      const waiter = this.waiter;
-      if (waiter) {
-        this.waiter = null;
-        waiter(line);
-      } else {
+      if (this.waiter === null) {
         this.buffer.push(line);
+        return;
       }
+      this.resolveWaiter(line);
     });
 
     this.rl.on("close", () => {
       this.ended = true;
-      const waiter = this.waiter;
-      this.waiter = null;
-      waiter?.(null);
+      this.resolveWaiter(null);
     });
+  }
+
+  private resolveWaiter(line: string | null): void {
+    const waiter = this.waiter;
+    if (waiter === null) return;
+    this.waiter = null;
+    waiter(line);
   }
 
   /** Muestra la pregunta y devuelve la línea escrita, sin espacios sobrantes. */

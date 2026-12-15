@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { WeatherError, fetchCurrentWeather, fetchDailyForecast, searchCities } from "./api.ts";
-import type { City } from "./types.ts";
+import type { City } from "../types/City.ts";
+import { WeatherError } from "./http.ts";
+import { fetchCurrentWeather, fetchDailyForecast } from "./weather.ts";
 
 const originalFetch = globalThis.fetch;
 
@@ -32,51 +33,6 @@ const ottawa: City = {
 
 afterEach(() => {
   globalThis.fetch = originalFetch;
-});
-
-describe("searchCities", () => {
-  test("consulta el geocoding en español y normaliza los resultados", async () => {
-    const requested = mockFetch(() =>
-      jsonResponse({
-        results: [
-          {
-            id: 6094817,
-            name: "Ottawa",
-            latitude: 45.41117,
-            longitude: -75.69812,
-            country: "Canadá",
-            admin1: "Ontario",
-          },
-        ],
-      }),
-    );
-
-    const results = await searchCities("  Ottawa  ");
-
-    expect(results).toEqual([
-      { name: "Ottawa", latitude: 45.41117, longitude: -75.69812, country: "Canadá", admin1: "Ontario" },
-    ]);
-
-    const url = requested[0];
-    expect(url?.origin).toBe("https://geocoding-api.open-meteo.com");
-    expect(url?.searchParams.get("name")).toBe("Ottawa");
-    expect(url?.searchParams.get("count")).toBe("5");
-    expect(url?.searchParams.get("language")).toBe("es");
-    expect(url?.searchParams.get("format")).toBe("json");
-  });
-
-  test("devuelve una lista vacía cuando no hay coincidencias", async () => {
-    mockFetch(() => jsonResponse({}));
-
-    expect(await searchCities("ciudadinexistente123")).toEqual([]);
-  });
-
-  test("no consulta la API con un nombre vacío", async () => {
-    const requested = mockFetch(() => jsonResponse({}));
-
-    expect(await searchCities("   ")).toEqual([]);
-    expect(requested).toHaveLength(0);
-  });
 });
 
 describe("fetchCurrentWeather", () => {

@@ -2,8 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createDefaultStore, getConfigPath, loadStore, saveStore } from "./storage.ts";
-import type { Store } from "./types.ts";
+import type { Store } from "../types/Store.ts";
+import { createDefaultStore, getConfigPath, loadStore, saveStore } from "./store.ts";
 
 function temporaryConfigPath(): string {
   const directory = mkdtempSync(join(tmpdir(), "weather-cli-test-"));
