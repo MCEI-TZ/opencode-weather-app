@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { WeatherError, fetchCurrentWeather, searchCities } from "./api.ts";
+import { WeatherError, fetchCurrentWeather, fetchDailyForecast, searchCities } from "./api.ts";
 import type { City } from "./types.ts";
 
 const originalFetch = globalThis.fetch;
@@ -123,5 +123,54 @@ describe("fetchCurrentWeather", () => {
     await expect(fetchCurrentWeather(ottawa, "celsius")).rejects.toThrow(
       "El servicio del clima respondió con un error (HTTP 500).",
     );
+  });
+});
+
+describe("fetchDailyForecast", () => {
+  test("pide 7 días con zona horaria de la ciudad y mapea cada día", async () => {
+    const requested = mockFetch(() =>
+      jsonResponse({
+        daily: {
+          time: ["2026-12-15", "2026-12-16"],
+          temperature_2m_max: [18.2, 17],
+          temperature_2m_min: [7.1, 6],
+          precipitation_probability_max: [20, 80],
+          weather_code: [0, 61],
+        },
+      }),
+    );
+
+    const days = await fetchDailyForecast(ottawa, "celsius");
+
+    expect(days).toEqual([
+      {
+        date: "2026-12-15",
+        temperatureMax: 18.2,
+        temperatureMin: 7.1,
+        precipitationProbability: 20,
+        weatherCode: 0,
+      },
+      {
+        date: "2026-12-16",
+        temperatureMax: 17,
+        temperatureMin: 6,
+        precipitationProbability: 80,
+        weatherCode: 61,
+      },
+    ]);
+
+    const url = requested[0];
+    expect(url?.searchParams.get("daily")).toBe(
+      "temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code",
+    );
+    expect(url?.searchParams.get("forecast_days")).toBe("7");
+    expect(url?.searchParams.get("timezone")).toBe("auto");
+    expect(url?.searchParams.get("temperature_unit")).toBe("celsius");
+  });
+
+  test("lanza un error legible si la respuesta no trae el pronóstico", async () => {
+    mockFetch(() => jsonResponse({ daily: {} }));
+
+    await expect(fetchDailyForecast(ottawa, "celsius")).rejects.toBeInstanceOf(WeatherError);
   });
 });
