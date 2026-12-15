@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { clearScreen } from "./screen.ts";
+import { clearScreen } from "../../src/presentation/screen.ts";
 
 class FakeOutput {
   isTTY = true;

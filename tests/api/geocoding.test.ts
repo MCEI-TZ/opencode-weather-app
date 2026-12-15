@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { searchCities } from "./geocoding.ts";
+import { searchCities } from "../../src/api/geocoding.ts";
 
 const originalFetch = globalThis.fetch;
 

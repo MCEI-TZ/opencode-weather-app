@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import type { City } from "../types/City.ts";
-import { WeatherError } from "./http.ts";
-import { fetchCurrentWeather, fetchDailyForecast } from "./weather.ts";
+import { WeatherError } from "../../src/api/http.ts";
+import { fetchCurrentWeather, fetchDailyForecast } from "../../src/api/weather.ts";
+import type { City } from "../../src/types/City.ts";
 
 const originalFetch = globalThis.fetch;
 

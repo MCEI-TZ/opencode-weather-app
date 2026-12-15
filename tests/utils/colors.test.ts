@@ -6,7 +6,7 @@ import {
   isValidThemeId,
   shouldUseColor,
   THEMES,
-} from "./colors.ts";
+} from "../../src/utils/colors.ts";
 
 describe("theme", () => {
   test("registra 10 temas con ids únicos", () => {

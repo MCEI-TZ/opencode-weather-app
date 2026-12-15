@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { weatherCodeDescription } from "./weatherCode.ts";
+import { weatherCodeDescription } from "../../src/utils/weatherCode.ts";
 
 describe("weather codes", () => {
   test("traduce códigos WMO conocidos y desconoce el resto", () => {

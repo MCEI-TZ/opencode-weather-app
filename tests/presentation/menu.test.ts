@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { EventEmitter } from "node:events";
 import { PassThrough } from "node:stream";
-import { createStyler, getTheme } from "../utils/colors.ts";
-import { LinePrompt } from "./input.ts";
+import { LinePrompt } from "../../src/presentation/input.ts";
 import {
   moveSelection,
   parseKeySequence,
@@ -10,7 +10,8 @@ import {
   renderRadioList,
   renderSettingsMenu,
   selectOption,
-} from "./menu.ts";
+} from "../../src/presentation/menu.ts";
+import { createStyler, getTheme } from "../../src/utils/colors.ts";
 
 const plain = createStyler(getTheme("monokai"), false);
 
@@ -131,3 +132,88 @@ function promptWithInput(input: string): LinePrompt {
   inputStream.write(input);
   return prompt;
 }
+
+class FakeInteractiveInput extends EventEmitter {
+  rawMode = false;
+  setRawMode(enabled: boolean): void {
+    this.rawMode = enabled;
+  }
+  resume(): void {}
+}
+
+function createInteractivePrompt(): {
+  prompt: LinePrompt;
+  input: FakeInteractiveInput;
+  written: string[];
+} {
+  const input = new FakeInteractiveInput();
+  const written: string[] = [];
+  const output = {
+    isTTY: true,
+    write(chunk: string | Uint8Array): boolean {
+      written.push(typeof chunk === "string" ? chunk : Buffer.from(chunk).toString());
+      return true;
+    },
+  };
+
+  const prompt = {
+    isInteractive: true,
+    input,
+    output,
+    pause(): void {},
+    resume(): void {},
+    bufferedCount: 0,
+    discardBufferedLinesAfter(): void {},
+  } as unknown as LinePrompt;
+
+  return { prompt, input, written };
+}
+
+const options = [
+  { label: "Celsius (°C)", value: "celsius" },
+  { label: "Fahrenheit (°F)", value: "fahrenheit" },
+];
+
+describe("selectOption interactivo", () => {
+  test("las flechas mueven la selección y Enter la confirma", async () => {
+    const { prompt, input, written } = createInteractivePrompt();
+
+    const resultPromise = selectOption({
+      prompt,
+      title: "Unidad de temperatura",
+      options,
+      styler: plain,
+    });
+
+    input.emit("data", Buffer.from("\x1b[B"));
+    input.emit("data", Buffer.from("\r"));
+
+    expect(await resultPromise).toBe("fahrenheit");
+    expect(written.join("")).toContain("(•) Fahrenheit (°F)");
+    expect(input.rawMode).toBe(false);
+  });
+
+  test("Esc y Ctrl+C cancelan la selección", async () => {
+    for (const key of ["\x1b", "\x03"]) {
+      const { prompt, input } = createInteractivePrompt();
+
+      const resultPromise = selectOption({
+        prompt,
+        title: "Unidad de temperatura",
+        options,
+        styler: plain,
+      });
+
+      input.emit("data", Buffer.from(key));
+
+      expect(await resultPromise).toBeNull();
+      expect(input.rawMode).toBe(false);
+    }
+  });
+
+  test("devuelve null si no hay opciones", async () => {
+    const { prompt } = createInteractivePrompt();
+
+    expect(await selectOption({ prompt, title: "Vacío", options: [], styler: plain })).toBeNull();
+  });
+});

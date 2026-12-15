@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readFileSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { buildDesktopEntry, generateLauncher } from "./generate-launcher.ts";
+import { buildDesktopEntry, generateLauncher } from "../../scripts/generate-launcher.ts";
 
 describe("generate-launcher", () => {
   test("la entrada de escritorio abre el binario en una terminal", () => {
