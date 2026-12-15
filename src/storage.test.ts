@@ -35,7 +35,7 @@ describe("storage", () => {
     const store: Store = {
       defaultCityId: ottawa.id,
       cities: [ottawa],
-      settings: { unit: "fahrenheit" },
+      settings: { unit: "fahrenheit", theme: "dracula" },
     };
 
     saveStore(store, { path });
@@ -74,6 +74,25 @@ describe("storage", () => {
     expect(store.cities).toEqual([ottawa]);
     expect(store.defaultCityId).toBeNull();
     expect(store.settings.unit).toBe("celsius");
+    expect(store.settings.theme).toBe("monokai");
+  });
+
+  test("migra configuraciones antiguas sin tema", () => {
+    const path = temporaryConfigPath();
+    saveStore(createDefaultStore(), { path });
+    writeFileSync(
+      path,
+      JSON.stringify({
+        defaultCityId: ottawa.id,
+        cities: [ottawa],
+        settings: { unit: "fahrenheit" },
+      }),
+      "utf8",
+    );
+
+    const store = loadStore({ path });
+
+    expect(store.settings).toEqual({ unit: "fahrenheit", theme: "monokai" });
   });
 
   test("respeta XDG_CONFIG_HOME al resolver la ruta", () => {
