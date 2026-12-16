@@ -1,0 +1,86 @@
+name: Release
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "package.json"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.5"
+
+      - name: Instalar dependencias
+        run: bun install --frozen-lockfile
+
+      - name: Obtener versión de package.json
+        id: version
+        run: |
+          VERSION=$(jq -r '.version // empty' package.json)
+          if [ -z "$VERSION" ]; then
+            echo "::error::package.json no tiene campo \"version\"; añádelo (p. ej. \"1.0.0\") y vuelve a ejecutar."
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Comprobar si el tag ya existe
+        id: check_tag
+        run: |
+          TAG="v${{ steps.version.outputs.version }}"
+          if [ -n "$(git ls-remote --tags origin "refs/tags/$TAG")" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::El tag $TAG ya existe. Incrementa la versión en package.json para crear un nuevo release."
+          fi
+
+      - name: Compilar binarios (tests + 7 plataformas)
+        if: steps.check_tag.outputs.exists != 'true'
+        run: bun run build:release
+
+      - name: Crear y subir el tag
+        if: steps.check_tag.outputs.exists != 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git tag "v${{ steps.version.outputs.version }}"
+          git push origin "v${{ steps.version.outputs.version }}"
+
+      - name: Crear release y subir binarios
+        if: steps.check_tag.outputs.exists != 'true'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: v${{ steps.version.outputs.version }}
+          name: v${{ steps.version.outputs.version }}
+          generate_release_notes: true
+          body: |
+            Binarios independientes: no requieren tener Bun (ni nada) instalado.
+
+            **Linux / macOS:** tras descargar, da permisos de ejecución y ejecuta:
+            `chmod +x weather-*` (Windows no lo necesita, el `.exe` corre directo)
+
+            - `weather-linux-x64` — Linux x64 con glibc (Ubuntu, Debian, Fedora, RHEL, Arch…)
+            - `weather-linux-arm64` — Linux ARM64 con glibc (Raspberry Pi, servidores ARM)
+            - `weather-linux-x64-musl` / `weather-linux-arm64-musl` — Alpine y distros con musl
+            - `weather-darwin-x64` — macOS Intel
+            - `weather-darwin-arm64` — macOS Apple Silicon (M1–M4)
+            - `weather-windows-x64.exe` — Windows 10/11 x64
+          files: |
+            dist/weather-linux-x64
+            dist/weather-linux-arm64
+            dist/weather-linux-x64-musl
+            dist/weather-linux-arm64-musl
+            dist/weather-darwin-x64
+            dist/weather-darwin-arm64
+            dist/weather-windows-x64.exe

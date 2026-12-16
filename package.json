@@ -1,5 +1,6 @@
 {
   "name": "02-weather",
+  "version": "1.0.0",
   "module": "index.ts",
   "type": "module",
   "private": true,
@@ -10,6 +11,7 @@
     "test": "bun test tests",
     "test:coverage": "bun test tests --coverage",
     "build": "bun run test && bun build --compile index.ts --outfile dist/weather && bun run scripts/generate-launcher.ts",
+    "build:release": "bun run test && bun run scripts/build-release.ts",
     "dev": "bun run index.ts --watch"
   },
   "devDependencies": {
