@@ -21,10 +21,13 @@ bun run lint             # = eslint ., normative review with ESLint
 bun test tests           # automated tests (all test files live in tests/)
 bun run test:coverage    # run tests with Bun coverage report
 bun run build            # runs tests first, then compiles dist/weather (build stops if tests fail)
+bun run build:release    # runs tests first, then cross-compiles the 7 release binaries into dist/
 ```
 
 - `typecheck` runs `bun check`, not `tsc`: Bun 1.4's built-in checker on TypeScript 7 (peer dep `typescript: ^7`). Don't substitute `tsc --noEmit` or hand-install TypeScript.
 - Build output belongs in `dist/` or `out/` (git-ignored).
+- `bun run build:release` (`scripts/build-release.ts`) cross-compiles `index.ts` for 7 targets: Linux x64/arm64 glibc, Linux x64/arm64 musl, macOS x64/arm64 and Windows x64 (`.exe`). Output names follow `weather-<platform>` (`outfileNameFor`).
+- Releases are driven by `.github/workflows/release.yml`: it triggers on `push` to `main` changing `package.json` or manually (`workflow_dispatch`), reads `version` from `package.json`, skips when tag `v<version>` already exists, and creates tag + GitHub Release with the 7 binaries via `softprops/action-gh-release@v3` and direct `git tag`/`git push`. Requires `contents: write`. Bun version pin in the workflow is `1.4.5`.
 
 ## Normativa de código
 

@@ -27,7 +27,33 @@ https://api.open-meteo.com/v1/forecast?latitude=45.41117&longitude=-75.69812&cur
 
 ```bash
 bun init
+bun install
+bun run index.ts
 ```
+
+## Build y binarios
+
+```bash
+bun run build          # tests + binario local en dist/weather + lanzador .desktop
+bun run build:release  # tests + binarios multiplataforma en dist/
+```
+
+`bun run build:release` genera 7 ejecutables independientes (no requieren Bun instalado):
+
+- `weather-linux-x64` / `weather-linux-arm64` — Linux glibc (Ubuntu, Debian, Fedora, RHEL…)
+- `weather-linux-x64-musl` / `weather-linux-arm64-musl` — Alpine y distros con musl
+- `weather-darwin-x64` / `weather-darwin-arm64` — macOS Intel y Apple Silicon
+- `weather-windows-x64.exe` — Windows x64
+
+## Releases (GitHub Actions)
+
+El workflow `.github/workflows/release.yml` crea el tag `v{version}` y un GitHub Release con los 7 binarios:
+
+1. Incrementa `version` en `package.json` (p. ej. `1.0.0` → `1.1.0`).
+2. Haz push a `main` (el workflow se dispara cuando cambia `package.json`) o ejecútalo manualmente desde la pestaña **Actions → Release → Run workflow**.
+3. Si el tag `v{version}` ya existe, el workflow termina con un aviso sin crear un release duplicado.
+
+En Linux/macOS, tras descargar un binario: `chmod +x weather-linux-x64 && ./weather-linux-x64`.
 
 ### Ejemplo del menú
 
